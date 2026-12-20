@@ -11,4 +11,12 @@ cask "shotsnap" do
   depends_on arch: :arm64
 
   app "ShotSnap.app"
+
+  caveats <<~EOS
+    ShotSnap releases are ad-hoc signed (unnotarized). If macOS blocks launch:
+      xattr -cr /Applications/ShotSnap.app
+
+    Or allow it in System Settings → Privacy & Security → Open Anyway.
+    Then grant Screen Recording and Accessibility from the menu-bar icon.
+  EOS
 end
