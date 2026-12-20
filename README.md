@@ -1,11 +1,12 @@
 # DADG Labs Homebrew tap
 
-Install LocalLLMBar and MicPin on Apple Silicon Macs running macOS 13 or later.
+Install LocalLLMBar, MicPin, and ShotSnap on Apple Silicon Macs.
 
 ```sh
 brew tap dadg-tech/tap
 brew install --cask dadg-tech/tap/localllmbar
 brew install --cask dadg-tech/tap/micpin
+brew install --cask dadg-tech/tap/shotsnap
 ```
 
 [Support DADG Labs via Tribute](https://web.tribute.tg/d/WNc)
