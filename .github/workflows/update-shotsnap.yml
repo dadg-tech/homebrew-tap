@@ -1,0 +1,64 @@
+name: Update ShotSnap
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency: update-shotsnap
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Check latest stable release
+        id: release
+        run: |
+          set -euo pipefail
+          release=$(gh api repos/dadg-tech/ShotSnap/releases/latest)
+          tag=$(jq -er '.tag_name' <<< "$release")
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Unexpected release tag"; exit 1; }
+          version=${tag#v}
+          cask=Casks/shotsnap.rb
+          current=$(sed -n 's/^  version "\(.*\)"$/\1/p' "$cask")
+          [[ -n "$current" ]]
+          if ! dpkg --compare-versions "$version" gt "$current"; then
+            exit 0
+          fi
+
+          digest=$(jq -er '.assets[] | select(.name == "ShotSnap-macOS-arm64.zip") | .digest' <<< "$release")
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]] || { echo "Missing SHA-256"; exit 1; }
+          sed -i -E "s/^  version .*/  version \"$version\"/; s/^  sha256 .*/  sha256 \"${digest#sha256:}\"/" "$cask"
+          grep -Fxq "  sha256 \"${digest#sha256:}\"" "$cask"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Publish the cask update through a pull request
+        if: steps.release.outputs.version
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          set -euo pipefail
+          prefix="automation/shotsnap-$VERSION-"
+          existing=$(gh pr list --base main --json number,headRefName |
+            jq -r --arg prefix "$prefix" '.[] | select(.headRefName | startswith($prefix)) | .number')
+          if [[ -n "$existing" ]]; then
+            echo "Update already pending in PR #$existing"
+            exit 0
+          fi
+
+          title="Update ShotSnap to $VERSION"
+          branch="$prefix$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "$title" -- Casks/shotsnap.rb
+          git push origin "HEAD:refs/heads/$branch"
+          pr=$(gh pr create --base main --head "$branch" --title "$title" \
+            --body "Release: https://github.com/dadg-tech/ShotSnap/releases/tag/v$VERSION")
+          gh pr merge "$pr" --squash --match-head-commit "$(git rev-parse HEAD)" --delete-branch
