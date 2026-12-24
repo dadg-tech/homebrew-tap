@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
 
 concurrency: update-shotsnap
 
@@ -19,6 +18,8 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
       - name: Check latest stable release
         id: release
         run: |
@@ -31,37 +32,34 @@ jobs:
           current=$(sed -n 's/^  version "\(.*\)"$/\1/p' "$cask")
           [[ -n "$current" ]]
           if ! dpkg --compare-versions "$version" gt "$current"; then
+            echo "ShotSnap $current is up to date." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 
           digest=$(jq -er '.assets[] | select(.name == "ShotSnap-macOS-arm64.zip") | .digest' <<< "$release")
           [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]] || { echo "Missing SHA-256"; exit 1; }
+          archive=ShotSnap-macOS-arm64.zip
+          gh release download "$tag" --repo dadg-tech/ShotSnap --pattern "$archive" --dir "$RUNNER_TEMP"
+          printf '%s  %s\n' "${digest#sha256:}" "$RUNNER_TEMP/$archive" | sha256sum --check
           sed -i -E "s/^  version .*/  version \"$version\"/; s/^  sha256 .*/  sha256 \"${digest#sha256:}\"/" "$cask"
           grep -Fxq "  sha256 \"${digest#sha256:}\"" "$cask"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      - name: Publish the cask update through a pull request
+      - name: Prepare a branch for manual review
         if: steps.release.outputs.version
         env:
           VERSION: ${{ steps.release.outputs.version }}
         run: |
           set -euo pipefail
-          prefix="automation/shotsnap-$VERSION-"
-          existing=$(gh pr list --base main --json number,headRefName |
-            jq -r --arg prefix "$prefix" '.[] | select(.headRefName | startswith($prefix)) | .number')
-          if [[ -n "$existing" ]]; then
-            echo "Update already pending in PR #$existing"
-            exit 0
+          branch="automation/shotsnap-$VERSION"
+          if git show-ref --verify --quiet "refs/remotes/origin/$branch"; then
+            git diff --exit-code "origin/$branch" -- Casks/shotsnap.rb
+            [[ $(git diff --name-only "HEAD...origin/$branch") == Casks/shotsnap.rb ]]
+          else
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "Update ShotSnap to $VERSION" -- Casks/shotsnap.rb
+            git push origin "HEAD:refs/heads/$branch"
           fi
 
-          title="Update ShotSnap to $VERSION"
-          branch="$prefix$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -m "$title" -- Casks/shotsnap.rb
-          git push origin "HEAD:refs/heads/$branch"
-          if ! pr=$(gh pr create --base main --head "$branch" --title "$title" \
-            --body "Release: https://github.com/dadg-tech/ShotSnap/releases/tag/v$VERSION"); then
-            git push origin --delete "$branch"
-            exit 1
-          fi
-          gh pr merge "$pr" --squash --match-head-commit "$(git rev-parse HEAD)" --delete-branch
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$branch?expand=1"
+          echo "[Review ShotSnap $VERSION and open a pull request]($url)" >> "$GITHUB_STEP_SUMMARY"

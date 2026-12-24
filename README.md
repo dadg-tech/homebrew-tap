@@ -37,11 +37,10 @@ brew upgrade --cask dadg-tech/tap/shotsnap
 ```
 
 The [Update ShotSnap workflow](https://github.com/dadg-tech/homebrew-tap/actions/workflows/update-shotsnap.yml)
-checks the latest stable release hourly or on manual dispatch from main. It updates the cask version
-and the ARM64 ZIP's SHA-256 via a pull request and merges it if branch rules allow.
-Maintainers must enable **Allow GitHub Actions to create and approve pull requests** in
-[Actions settings](https://github.com/dadg-tech/homebrew-tap/settings/actions).
-This updates the tap, not installed apps.
+checks the latest stable release hourly or on manual dispatch from main. For a newer version,
+it verifies the ARM64 ZIP against GitHub's SHA-256 and prepares an `automation/shotsnap-VERSION`
+branch. Open the latest run's **Summary**, follow the comparison link, review the cask diff,
+then create and merge the pull request manually. The workflow never opens or merges PRs.
 
 ## Other Apple Silicon apps
 
