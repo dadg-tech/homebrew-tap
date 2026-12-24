@@ -27,13 +27,28 @@ Once you have a build with the Sparkle updater, check for subsequent updates ins
 To compare the tap version with the latest GitHub release, run `brew livecheck --cask dadg-tech/tap/handy`.
 A newer release must be added to this tap before Homebrew can install it.
 
+## ShotSnap
+
+Install with `brew install --cask dadg-tech/tap/shotsnap`. To upgrade an existing installation, quit ShotSnap and run:
+
+```sh
+brew update
+brew upgrade --cask dadg-tech/tap/shotsnap
+```
+
+The [Update ShotSnap workflow](https://github.com/dadg-tech/homebrew-tap/actions/workflows/update-shotsnap.yml)
+checks the latest stable release hourly or on manual dispatch from main. It updates the cask version
+and the ARM64 ZIP's SHA-256 via a pull request and merges it if branch rules allow.
+Maintainers must enable **Allow GitHub Actions to create and approve pull requests** in
+[Actions settings](https://github.com/dadg-tech/homebrew-tap/settings/actions).
+This updates the tap, not installed apps.
+
 ## Other Apple Silicon apps
 
 ```sh
 brew tap dadg-tech/tap
 brew install --cask dadg-tech/tap/localllmbar
 brew install --cask dadg-tech/tap/micpin
-brew install --cask dadg-tech/tap/shotsnap
 ```
 
 [Support DADG Labs via Tribute](https://web.tribute.tg/d/WNc)
