@@ -59,6 +59,9 @@ jobs:
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
             commit -m "$title" -- Casks/shotsnap.rb
           git push origin "HEAD:refs/heads/$branch"
-          pr=$(gh pr create --base main --head "$branch" --title "$title" \
-            --body "Release: https://github.com/dadg-tech/ShotSnap/releases/tag/v$VERSION")
+          if ! pr=$(gh pr create --base main --head "$branch" --title "$title" \
+            --body "Release: https://github.com/dadg-tech/ShotSnap/releases/tag/v$VERSION"); then
+            git push origin --delete "$branch"
+            exit 1
+          fi
           gh pr merge "$pr" --squash --match-head-commit "$(git rev-parse HEAD)" --delete-branch
