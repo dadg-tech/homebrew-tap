@@ -7,17 +7,20 @@ cask "handy" do
   desc "Native speech-to-text dictation and voice assistant"
   homepage "https://github.com/dadg-tech/Handy"
 
+  livecheck do
+    url :url
+    strategy :github_latest
+  end
+
   conflicts_with cask: "homebrew/cask/handy"
   depends_on arch: :arm64
-  depends_on macos: ">= :sequoia"
+  depends_on macos: :sequoia
 
   app "Handy.app"
 
   caveats <<~EOS
-    Handy releases from this fork are ad-hoc signed (unnotarized). If macOS blocks launch:
-      xattr -cr /Applications/Handy.app
-
-    Or allow it in System Settings → Privacy & Security → Open Anyway.
+    This build is ad-hoc signed and not notarized. If macOS blocks launch,
+    verify the source before using System Settings → Privacy & Security → Open Anyway.
     Then grant Microphone and Accessibility permissions when prompted.
   EOS
 end
