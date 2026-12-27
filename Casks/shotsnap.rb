@@ -1,6 +1,6 @@
 cask "shotsnap" do
-  version "1.2.1"
-  sha256 "56e20a9449a9d300fdb4ee7779ec0c974803b3ec8372c85d657d77d363e5e8a5"
+  version "1.3.0"
+  sha256 "3444e19346a566a42aca6c9b44495a94147aa0b29dce0f351a6a26116e3a0425"
 
   url "https://github.com/dadg-tech/ShotSnap/releases/download/v#{version}/ShotSnap-macOS-arm64.zip"
   name "ShotSnap"
